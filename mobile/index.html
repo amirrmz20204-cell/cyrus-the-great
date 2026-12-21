@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+<title>کوروش بزرگ — نبرد پاسارگاد</title>
+<meta name="description" content="یک بازی سه‌بعدی سینمایی درباره کوروش بزرگ و نبرد پاسارگاد" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230a0806'/%3E%3Cpath d='M16 6l3 6 6 1-4 5 1 6-6-3-6 3 1-6-4-5 6-1z' fill='%23e9c383'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="./css/style.css" />
+<script type="importmap">
+{
+  "imports": {
+    "three": "./vendor/three.module.js",
+    "three/addons/": "./vendor/addons/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+  <div id="vignette"></div>
+  <div id="grain"></div>
+  <div id="damage-flash"></div>
+  <div id="gold-flash"></div>
+
+  <!-- ===================== HUD ===================== -->
+  <div id="hud" class="hidden">
+    <div class="hud-corner hud-tr">
+      <div class="panel objective">
+        <div class="panel-title"><span class="dot-live"></span> آتشدان‌های مقدس</div>
+        <div class="altar-track" id="altar-track">
+          <div class="altar-pip" data-i="0"><i></i><span>۱</span></div>
+          <div class="altar-pip" data-i="1"><i></i><span>۲</span></div>
+          <div class="altar-pip" data-i="2"><i></i><span>۳</span></div>
+          <div class="altar-pip" data-i="3"><i></i><span>۴</span></div>
+        </div>
+        <div class="objective-sub" id="objective-sub">هر آتشدان را با نگه‌داشتن <b>E</b> روشن کن</div>
+      </div>
+    </div>
+
+    <div class="hud-corner hud-tl">
+      <div class="panel score">
+        <div class="score-row"><span>امتیاز</span><b id="score">۰</b></div>
+        <div class="score-row small"><span>موج</span><b id="wave">۱</b></div>
+      </div>
+    </div>
+
+    <div class="hud-corner hud-br">
+      <div class="vitals">
+        <div class="bar-row">
+          <span class="bar-label">جان</span>
+          <div class="bar hp"><i id="hp-fill"></i><em id="hp-text">۱۰۰</em></div>
+        </div>
+        <div class="bar-row">
+          <span class="bar-label">توان</span>
+          <div class="bar st"><i id="st-fill"></i></div>
+        </div>
+        <div class="sigil" id="sigil">کوروش</div>
+      </div>
+    </div>
+
+    <div class="hud-corner hud-bl">
+      <div class="keys" id="keys-hints">
+        <span><b>WASD</b> حرکت</span>
+        <span><b>Shift</b> دویدن</span>
+        <span><b>Space</b> جهش</span>
+        <span><b>کلیک</b> شمشیر</span>
+        <span><b>E</b> آتشدان</span>
+      </div>
+    </div>
+
+    <div id="prompt" class="hidden">
+      <div class="prompt-ring"><i id="prompt-progress"></i></div>
+      <div class="prompt-text" id="prompt-text">نگه دار <b>E</b> — روشن کردن آتشدان</div>
+    </div>
+
+    <div id="beacon-arrow" class="hidden"><span id="beacon-dist"></span></div>
+
+    <div id="toast" class="hidden">
+      <div class="toast-kicker" id="toast-kicker">فرمان</div>
+      <div class="toast-text" id="toast-text"></div>
+    </div>
+
+    <div id="combo" class="hidden"></div>
+  </div>
+
+  <!-- ===================== MENU ===================== -->
+  <div id="menu" class="screen">
+    <div class="menu-inner">
+      <div class="winged" aria-hidden="true">
+        <svg viewBox="0 0 320 92" width="320" height="92">
+          <defs>
+            <linearGradient id="g1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f6dfa8"/><stop offset="100%" stop-color="#b88a3f"/>
+            </linearGradient>
+          </defs>
+          <g fill="none" stroke="url(#g1)" stroke-width="2.1" stroke-linecap="round">
+            <circle cx="160" cy="40" r="15"/>
+            <circle cx="160" cy="40" r="23" stroke-opacity=".45"/>
+            <path d="M160 17v46M137 40h46"/>
+            <path d="M146 34l-16 -9M146 46l-16 9M174 34l16 -9M174 46l16 9"/>
+            <path d="M118 58c-22-2-38-12-52-26 16 2 30 0 42-6M102 64c-18 0-32-6-44-16 12 1 22-1 30-5"/>
+            <path d="M202 58c22-2 38-12 52-26-16 2-30 0-42-6M218 64c18 0 32-6 44-16-12 1-22-1-30-5"/>
+            <path d="M136 72h48M143 78h34" stroke-opacity=".7"/>
+          </g>
+        </svg>
+      </div>
+      <h1 class="title">کوروش بزرگ</h1>
+      <div class="title-rule"><i></i><span>نبرد پاسارگاد</span><i></i></div>
+      <p class="lede">
+        سال ۵۵۰ پیش از میلاد. دشت پاسارگاد در تاریکی غروب فرو رفته است.
+        چهار آتشدان مقدس خاموش مانده‌اند و سپاه دشمن از هر سو می‌رسد.
+        تو کوروشی؛ آتشدان‌ها را روشن کن و راه پادشاه را بگشا.
+      </p>
+      <div class="menu-actions">
+        <button id="btn-start" class="btn primary"><span>آغاز نبرد</span><small>Enter</small></button>
+        <button id="btn-help" class="btn">راهنمای فرماندهی</button>
+        <button id="btn-about" class="btn ghost">دربارهٔ کوروش</button>
+      </div>
+      <div class="menu-foot">
+        <span>سه‌بعدی · WebGL · سه بعدی بلادرنگ</span>
+        <span class="sep">◆</span>
+        <span>موسیقی و صدا: سنتز زنده</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== PAUSE ===================== -->
+  <div id="pause" class="screen hidden">
+    <div class="menu-inner narrow">
+      <h2 class="h2">توقف</h2>
+      <div class="title-rule"><i></i><span>نفس بگیر، فرمانده</span><i></i></div>
+      <div class="menu-actions">
+        <button id="btn-resume" class="btn primary"><span>ادامه</span></button>
+        <button id="btn-restart" class="btn">آغاز دوباره</button>
+        <button id="btn-mute" class="btn">قطع صدا</button>
+        <button id="btn-quit" class="btn ghost">بازگشت به منو</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== END ===================== -->
+  <div id="end" class="screen hidden">
+    <div class="menu-inner">
+      <div class="end-badge" id="end-badge">پیروزی</div>
+      <h2 class="h2" id="end-title">پاسارگاد آزاد شد</h2>
+      <div class="title-rule"><i></i><span id="end-sub">آتشدان‌ها می‌سوزند</span><i></i></div>
+      <blockquote id="end-quote" class="quote"></blockquote>
+      <div class="stats" id="end-stats"></div>
+      <div class="menu-actions">
+        <button id="btn-again" class="btn primary"><span>نبردی دیگر</span></button>
+        <button id="btn-menu" class="btn ghost">منو</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== MODALS ===================== -->
+  <div id="modal" class="screen hidden">
+    <div class="modal-card">
+      <button class="modal-close" id="modal-close" aria-label="بستن">×</button>
+      <h2 class="h2" id="modal-title">راهنما</h2>
+      <div class="title-rule"><i></i><span id="modal-kicker">فرماندهی سپاه</span><i></i></div>
+      <div class="modal-body" id="modal-body"></div>
+    </div>
+  </div>
+
+  <button class="modal-close-touch hidden" id="modal-close-touch" aria-label="بستن">×</button>
+
+  <!-- ===================== TOUCH CONTROLS ===================== -->
+  <div id="touch-ui">
+    <button id="btn-pause-touch" class="touch-pause" aria-label="توقف بازی">توقف</button>
+    <div id="joy-zone" class="joy-zone" aria-label="اهرم حرکت">
+      <div id="joy-base" class="joy-base"><div id="joy-knob" class="joy-knob"></div></div>
+    </div>
+    <div id="touch-actions">
+      <button id="btn-brazier" class="tbtn brazier hidden" aria-label="روشن کردن آتشدان">آتشدان</button>
+      <button id="btn-sprint" class="tbtn sprint" aria-label="دویدن">دویدن</button>
+      <button id="btn-jump" class="tbtn jump" aria-label="جهش">جهش</button>
+      <button id="btn-attack" class="tbtn attack" aria-label="ضربهٔ شمشیر">شمشیر</button>
+    </div>
+  </div>
+
+  <div id="loading">
+    <div class="load-mark"><i></i><i></i><i></i></div>
+    <div class="load-text">در حال برافراشتن پرچم‌ها…</div>
+  </div>
+</div>
+
+<script type="module" src="./js/main.js"></script>
+</body>
+</html>
