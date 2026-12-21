@@ -20,8 +20,58 @@ jobs:
           node-version: 20
       - run: npm install
       - run: npm run build
+      - name: Add mobile build to docs/mobile
+        continue-on-error: true
+        run: |
+          set -e
+          files="css/style.css js/main.js js/world.js js/actors.js js/fx.js js/audio.js fonts/Vazirmatn-Regular.woff2 fonts/Vazirmatn-Medium.woff2 fonts/Vazirmatn-Bold.woff2 fonts/Vazirmatn-Black.woff2 vendor/three.module.js vendor/addons/postprocessing/EffectComposer.js vendor/addons/postprocessing/MaskPass.js vendor/addons/postprocessing/OutputPass.js vendor/addons/postprocessing/Pass.js vendor/addons/postprocessing/RenderPass.js vendor/addons/postprocessing/ShaderPass.js vendor/addons/postprocessing/UnrealBloomPass.js vendor/addons/shaders/CopyShader.js vendor/addons/shaders/LuminosityHighPassShader.js vendor/addons/shaders/OutputShader.js"
+          if [ -f mobile/index.html ] && [ -f mobile/vendor/three.module.js ]; then
+            mkdir -p docs/mobile
+            cp -r mobile/. docs/mobile/
+          else
+            base="https://cyrus-the-great-mobile-cw2cqc.freebuff.site"
+            rm -rf docs/mobile && mkdir -p docs/mobile
+            curl -fsSL --retry 3 -o docs/mobile/index.html "$base/"
+            for f in $files; do
+              mkdir -p "docs/mobile/$(dirname "$f")"
+              curl -fsSL --retry 3 -o "docs/mobile/$f" "$base/$f"
+            done
+          fi
+          test -f docs/mobile/index.html
+          test -f docs/mobile/js/main.js
+          test -f docs/mobile/vendor/three.module.js
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
           path: docs
       - uses: actions/deploy-pages@v4
+  sync-mobile:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - name: Commit mobile build into mobile/ if it is not in the repository yet
+        run: |
+          set -e
+          if [ -f mobile/index.html ] && [ -f mobile/vendor/three.module.js ]; then
+            echo "mobile/ is already in the repository"
+            exit 0
+          fi
+          files="css/style.css js/main.js js/world.js js/actors.js js/fx.js js/audio.js fonts/Vazirmatn-Regular.woff2 fonts/Vazirmatn-Medium.woff2 fonts/Vazirmatn-Bold.woff2 fonts/Vazirmatn-Black.woff2 vendor/three.module.js vendor/addons/postprocessing/EffectComposer.js vendor/addons/postprocessing/MaskPass.js vendor/addons/postprocessing/OutputPass.js vendor/addons/postprocessing/Pass.js vendor/addons/postprocessing/RenderPass.js vendor/addons/postprocessing/ShaderPass.js vendor/addons/postprocessing/UnrealBloomPass.js vendor/addons/shaders/CopyShader.js vendor/addons/shaders/LuminosityHighPassShader.js vendor/addons/shaders/OutputShader.js"
+          base="https://cyrus-the-great-mobile-cw2cqc.freebuff.site"
+          rm -rf mobile && mkdir -p mobile
+          curl -fsSL --retry 3 -o mobile/index.html "$base/"
+          for f in $files; do
+            mkdir -p "mobile/$(dirname "$f")"
+            curl -fsSL --retry 3 -o "mobile/$f" "$base/$f"
+          done
+          test -f mobile/index.html
+          test -f mobile/js/main.js
+          test -f mobile/vendor/three.module.js
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile
+          git commit -m "Add mobile touch build in mobile/"
+          git push
