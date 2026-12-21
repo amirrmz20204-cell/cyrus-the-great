@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#1b1224" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>کوروش بزرگ — سپیده‌دم پارس</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <canvas id="game"></canvas>
+
+    <div id="loading" class="overlay">
+      <div class="panel ornate">
+        <h1>کوروش بزرگ</h1>
+        <p class="subtitle">سپیده‌دم پارس</p>
+        <div class="bar"><div id="load-fill"></div></div>
+        <p id="load-text">در حال آماده‌سازی میدان نبرد…</p>
+      </div>
+    </div>
+
+    <div id="menu" class="overlay hidden">
+      <div class="panel ornate">
+        <h1>کوروش بزرگ</h1>
+        <p class="subtitle">سپیده‌دم پارس — نسخهٔ ۱</p>
+        <p class="story">سال ۵۵۰ پیش از میلاد. پارس زیر سایهٔ مادهاست. کوروش هخامنشی برمی‌خیزد تا آتش آزادی را در دل پارسیان روشن کند و راه را به سوی بابل بگشاید.</p>
+        <div class="menu-buttons">
+          <button id="btn-start" class="primary">شروع نبرد</button>
+          <button id="btn-help">راهنما</button>
+          <button id="btn-settings">تنظیمات</button>
+        </div>
+        <p class="hint">روی گوشی: جوی‌استیک چپ برای حرکت، دکمهٔ شمشیر برای حمله</p>
+      </div>
+    </div>
+
+    <div id="hud" class="hidden">
+      <div class="hud-top">
+        <div class="hud-left">
+          <div class="stat-card">
+            <span class="label">جان</span>
+            <div class="bar small"><div id="hp-fill"></div></div>
+            <span id="hp-text">۱۰۰</span>
+          </div>
+          <div class="stat-card">
+            <span class="label">امتیاز</span>
+            <span id="score-text">۰</span>
+          </div>
+        </div>
+        <div class="hud-center">
+          <div id="stage-text">پاسارگاد</div>
+          <div id="objective-text">سه شهر را آزاد کن</div>
+        </div>
+        <div class="hud-right">
+          <button id="btn-pause" class="icon-btn">II</button>
+        </div>
+      </div>
+      <div id="boss-bar-wrap" class="hidden">
+        <div class="boss-label">سردار ماد</div>
+        <div class="bar boss"><div id="boss-fill"></div></div>
+      </div>
+    </div>
+
+    <div id="touch" class="hidden">
+      <div id="joy-base"><div id="joy-knob"></div></div>
+      <div class="touch-buttons">
+        <button id="btn-attack" class="touch-btn attack">شمشیر</button>
+        <button id="btn-interact" class="touch-btn interact">فعال‌سازی</button>
+        <button id="btn-dash" class="touch-btn dash">پرش</button>
+      </div>
+    </div>
+
+    <div id="toast" class="hidden"></div>
+
+    <div id="pause" class="overlay hidden">
+      <div class="panel ornate">
+        <h2>توقف</h2>
+        <button id="btn-resume" class="primary">ادامه</button>
+        <button id="btn-restart">شروع دوباره</button>
+        <label class="toggle"><input type="checkbox" id="set-quality" checked /> کیفیت بالا</label>
+        <label class="toggle"><input type="checkbox" id="set-sound" checked /> صدا</label>
+        <button id="btn-pause-menu">منوی اصلی</button>
+      </div>
+    </div>
+
+    <div id="help" class="overlay hidden">
+      <div class="panel ornate">
+        <h2>راهنما</h2>
+        <p>حرکت: WASD یا کلیدهای جهت‌دار</p>
+        <p>حمله: Space یا دکمهٔ شمشیر</p>
+        <p>فعال‌سازی شهر/هدف: E یا دکمهٔ فعال‌سازی</p>
+        <p>پرش/جلو‌پرش: Shift یا دکمهٔ پرش</p>
+        <p>توقف: P یا دکمهٔ II</p>
+        <p>هدف: سه شهر را آزاد کن، سپس سردار ماد را شکست بده.</p>
+        <button id="btn-help-close" class="primary">بستن</button>
+      </div>
+    </div>
+
+    <div id="settings" class="overlay hidden">
+      <div class="panel ornate">
+        <h2>تنظیمات</h2>
+        <label class="toggle"><input type="checkbox" id="set-quality2" checked /> کیفیت گرافیک بالا</label>
+        <label class="toggle"><input type="checkbox" id="set-sound2" checked /> صدا و موسیقی</label>
+        <button id="btn-settings-close" class="primary">بستن</button>
+      </div>
+    </div>
+
+    <div id="intro" class="overlay hidden">
+      <div class="panel ornate wide">
+        <h2 id="intro-title">پاسارگاد</h2>
+        <p id="intro-text"></p>
+        <button id="btn-intro-next" class="primary">ادامه</button>
+      </div>
+    </div>
+
+    <div id="win" class="overlay hidden">
+      <div class="panel ornate">
+        <h1>پیروزی</h1>
+        <p>پاسارگاد و بابل در سایهٔ دادگری آزاد شدند.</p>
+        <p>امتیاز نهایی: <span id="win-score">۰</span></p>
+        <button id="btn-win-restart" class="primary">بازی دوباره</button>
+        <button id="btn-win-menu">منوی اصلی</button>
+      </div>
+    </div>
+
+    <div id="lose" class="overlay hidden">
+      <div class="panel ornate">
+        <h1>شکست در نبرد</h1>
+        <p>کوروش از میدان برخاست و دوباره راه را گرفت.</p>
+        <button id="btn-lose-restart" class="primary">تلاش دوباره</button>
+        <button id="btn-lose-menu">منوی اصلی</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
